@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cravely/core/constants/app_colors.dart';
+import 'package:cravely/data/food_data.dart';
 import 'package:cravely/data/sample_data.dart';
+import 'package:cravely/models/food_item.dart';
+import 'package:cravely/screens/food_details_screen.dart';
 import 'package:cravely/widgets/app_footer.dart';
 import 'package:cravely/widgets/app_header.dart';
 import 'package:cravely/widgets/category_item.dart';
@@ -9,7 +12,7 @@ import 'package:cravely/widgets/promotional_banner.dart';
 import 'package:cravely/widgets/search_bar_widget.dart';
 
 /// Main discovery screen displaying header, welcome copy, search, banner,
-/// horizontally scrollable categories, popular food cards, and branded footer.
+/// horizontally scrollable category filter, responsive 2-column food grid, and footer.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -23,8 +26,34 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _selectedCategoryId = SampleData.categories.first.id;
-  final Set<String> _favouriteIds = {'margherita-pizza'};
+  String _selectedCategory = FoodData.categories.first.name; // 'All'
+  final Set<String> _favouriteIds = {'pizza-margherita', 'biryani-chicken'};
+
+  /// When 'All' is active, display a balanced 6-item signature showcase (one per
+  /// cuisine) to avoid overcrowding the Home screen. When a specific category
+  /// is selected, display all dishes belonging strictly to that category.
+  List<FoodItem> get _displayedFoods {
+    if (_selectedCategory == 'All') {
+      const signatureIds = [
+        'pizza-margherita',
+        'burger-classic-cheese',
+        'biryani-chicken',
+        'chinese-veg-hakka-noodles',
+        'sweet-gulab-jamun',
+        'pasta-white-sauce',
+        'roll-chicken',
+        'thali-punjabi',
+        'ice-cream-kulfi',
+        'cake-red-velvet',
+        'dessert-brownie',
+        'drink-cold-coffee',
+      ];
+      return FoodData.items
+          .where((item) => signatureIds.contains(item.id))
+          .toList(growable: false);
+    }
+    return FoodData.filterItems(category: _selectedCategory);
+  }
 
   void _toggleFavourite(String id) {
     setState(() {
@@ -34,6 +63,30 @@ class _HomeScreenState extends State<HomeScreen> {
         _favouriteIds.add(id);
       }
     });
+  }
+
+  void _selectCategory(String categoryName) {
+    setState(() {
+      if (_selectedCategory == categoryName && categoryName != 'All') {
+        _selectedCategory = 'All';
+      } else {
+        _selectedCategory = categoryName;
+      }
+    });
+  }
+
+  void _resetCategory() {
+    setState(() {
+      _selectedCategory = 'All';
+    });
+  }
+
+  void _openDetails(FoodItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => FoodDetailsScreen(item: item),
+      ),
+    );
   }
 
   void _showSnackBar(String message) {
@@ -57,6 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final textTheme = Theme.of(context).textTheme;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final horizontalPadding = screenWidth >= 600 ? 24.0 : 16.0;
+    final displayedFoods = _displayedFoods;
+    final isFiltered = _selectedCategory != 'All';
 
     return SafeArea(
       bottom: false,
@@ -78,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _showSnackBar('Delivery location: Indiranagar, Bengaluru'),
               onProfileTap: () => widget.onNavigateTab(3),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
             // B. Welcome section
             Text(
@@ -90,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
               'Discover delicious meals and satisfy your cravings.',
               style: textTheme.bodyLarge,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
             // C. Search bar
             SearchBarWidget(
@@ -119,18 +174,32 @@ class _HomeScreenState extends State<HomeScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                TextButton(
-                  onPressed: () => widget.onNavigateTab(1),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 36),
+                if (isFiltered)
+                  TextButton(
+                    onPressed: _resetCategory,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    child: const Text(
+                      'Show all',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  )
+                else
+                  TextButton(
+                    onPressed: () => widget.onNavigateTab(1),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    child: const Text(
+                      'Full menu',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
-                  child: const Text(
-                    'See all',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -139,78 +208,101 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                itemCount: SampleData.categories.length,
+                itemCount: FoodData.categories.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
-                  final category = SampleData.categories[index];
+                  final category = FoodData.categories[index];
                   return CategoryItem(
                     category: category,
-                    isSelected: category.id == _selectedCategoryId,
-                    onTap: () {
-                      setState(() {
-                        _selectedCategoryId = category.id;
-                      });
-                    },
+                    isSelected: category.name == _selectedCategory,
+                    onTap: () => _selectCategory(category.name),
                   );
                 },
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
-            // F. Popular food
-            Text(
-              'Popular Near You',
-              style: textTheme.titleLarge,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Customer favourites, made fresh.',
-              style: textTheme.bodyMedium,
+            // F. Popular / Filtered food section
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isFiltered
+                            ? '$_selectedCategory Dishes'
+                            : 'Popular Near You',
+                        style: textTheme.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isFiltered
+                            ? 'Showing ${displayedFoods.length} fresh $_selectedCategory options.'
+                            : 'Customer favourites, made fresh.',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Text(
+                    '${displayedFoods.length} items',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.mainText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             LayoutBuilder(
               builder: (context, constraints) {
-                final isTwoColumn = constraints.maxWidth >= 560;
-                const spacing = 16.0;
+                final width = constraints.maxWidth;
+                final crossAxisCount = width >= 720
+                    ? 3
+                    : width >= 300
+                        ? 2
+                        : 1;
+                const spacing = 12.0;
+                final tileWidth =
+                    (width - spacing * (crossAxisCount - 1)) / crossAxisCount;
+                final imageHeight = tileWidth * 0.75; // 4:3 image
+                final cardHeight = imageHeight + 136;
 
-                if (!isTwoColumn) {
-                  return Column(
-                    children: [
-                      for (var i = 0; i < SampleData.popularFoods.length; i++) ...[
-                        FoodCard(
-                          food: SampleData.popularFoods[i],
-                          isFavourite: _favouriteIds
-                              .contains(SampleData.popularFoods[i].id),
-                          onFavouriteToggle: () =>
-                              _toggleFavourite(SampleData.popularFoods[i].id),
-                          onTap: () => _showSnackBar(
-                            '${SampleData.popularFoods[i].name} • ${SampleData.popularFoods[i].price}',
-                          ),
-                        ),
-                        if (i != SampleData.popularFoods.length - 1)
-                          const SizedBox(height: spacing),
-                      ],
-                    ],
-                  );
-                }
-
-                // Responsive 2-column wrap for tablets / wide windows
-                final cardWidth = (constraints.maxWidth - spacing) / 2;
-                return Wrap(
-                  spacing: spacing,
-                  runSpacing: spacing,
-                  children: SampleData.popularFoods.map((food) {
-                    return SizedBox(
-                      width: cardWidth,
-                      child: FoodCard(
-                        food: food,
-                        isFavourite: _favouriteIds.contains(food.id),
-                        onFavouriteToggle: () => _toggleFavourite(food.id),
-                        onTap: () =>
-                            _showSnackBar('${food.name} • ${food.price}'),
-                      ),
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: displayedFoods.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
+                    mainAxisSpacing: spacing,
+                    crossAxisSpacing: spacing,
+                    mainAxisExtent: cardHeight,
+                  ),
+                  itemBuilder: (context, index) {
+                    final food = displayedFoods[index];
+                    return FoodCard(
+                      food: food,
+                      isFavourite: _favouriteIds.contains(food.id),
+                      onFavouriteToggle: () => _toggleFavourite(food.id),
+                      onTap: () => _openDetails(food),
                     );
-                  }).toList(),
+                  },
                 );
               },
             ),

@@ -60,6 +60,18 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/pizza/
+    - assets/images/burgers/
+    - assets/images/biryani/
+    - assets/images/chinese/
+    - assets/images/drinks/
+    - assets/images/sweets/
+    - assets/images/pasta/
+    - assets/images/rolls/
+    - assets/images/thali/
+    - assets/images/ice_cream/
+    - assets/images/cakes/
+    - assets/images/desserts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

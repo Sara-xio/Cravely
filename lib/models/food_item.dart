@@ -1,4 +1,4 @@
-/// Represents a dish displayed in Cravely's popular and menu lists.
+/// Represents a dish displayed across Cravely's Home, Menu, and Details screens.
 class FoodItem {
   const FoodItem({
     required this.id,
@@ -10,6 +10,7 @@ class FoodItem {
     required this.category,
     required this.imageAsset,
     this.isVeg = false,
+    this.ingredients = const [],
   });
 
   final String id;
@@ -21,4 +22,8 @@ class FoodItem {
   final String category;
   final String imageAsset;
   final bool isVeg;
+  final List<String> ingredients;
+
+  /// Alias used when referencing the dish image in menu/details views.
+  String get image => imageAsset;
 }

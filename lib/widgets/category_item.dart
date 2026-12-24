@@ -23,15 +23,15 @@ class CategoryItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        width: 76,
+        width: 78,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
-              width: 64,
-              height: 64,
+              width: 62,
+              height: 62,
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.primary : AppColors.surface,
                 borderRadius: BorderRadius.circular(16),
@@ -57,14 +57,15 @@ class CategoryItem extends StatelessWidget {
               ),
               child: Icon(
                 category.icon,
-                color: isSelected ? Colors.white : AppColors.primary,
-                size: 28,
+                color: isSelected ? Colors.white : AppColors.mainText,
+                size: 26,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               category.name,
               style: textTheme.labelMedium?.copyWith(
+                fontSize: 12.5,
                 color: isSelected ? AppColors.primary : AppColors.mainText,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
               ),
