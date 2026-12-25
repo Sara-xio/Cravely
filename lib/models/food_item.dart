@@ -26,4 +26,8 @@ class FoodItem {
 
   /// Alias used when referencing the dish image in menu/details views.
   String get image => imageAsset;
+
+  /// Numeric INR price parsed from [price] (e.g. '₹249' -> 249).
+  int get priceValue =>
+      int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 }

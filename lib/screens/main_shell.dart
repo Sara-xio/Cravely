@@ -3,6 +3,7 @@ import 'package:cravely/screens/cart_screen.dart';
 import 'package:cravely/screens/home_screen.dart';
 import 'package:cravely/screens/menu_screen.dart';
 import 'package:cravely/screens/profile_screen.dart';
+import 'package:cravely/state/cart_controller.dart';
 import 'package:cravely/widgets/custom_bottom_nav.dart';
 
 /// Root navigation shell managing the four primary Cravely tabs.
@@ -18,6 +19,7 @@ class _MainShellState extends State<MainShell> {
 
   void _selectTab(int index) {
     if (_currentIndex == index) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() {
       _currentIndex = index;
     });
@@ -25,18 +27,24 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final cart = CartScope.of(context);
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
         children: [
           HomeScreen(onNavigateTab: _selectTab),
-          const MenuScreen(),
-          CartScreen(onExploreMenu: () => _selectTab(1)),
+          MenuScreen(onOpenCart: () => _selectTab(2)),
+          CartScreen(
+            onExploreMenu: () => _selectTab(1),
+            onBackToHome: () => _selectTab(0),
+          ),
           const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: CustomBottomNav(
         currentIndex: _currentIndex,
+        cartCount: cart.totalItemCount,
         onTap: _selectTab,
       ),
     );

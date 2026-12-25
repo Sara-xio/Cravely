@@ -1,22 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cravely/core/constants/app_colors.dart';
 import 'package:cravely/models/food_item.dart';
+import 'package:cravely/state/cart_controller.dart';
 
 /// Detailed view for a selected menu item showing photo, pricing,
-/// informative description, and organized ingredients list.
+/// informative description, organized ingredients list, and Add to Cart bar.
 class FoodDetailsScreen extends StatelessWidget {
   const FoodDetailsScreen({
     super.key,
     required this.item,
+    this.onOpenCart,
   });
 
   final FoodItem item;
+  final VoidCallback? onOpenCart;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final horizontalPadding = screenWidth >= 600 ? 24.0 : 16.0;
+    final cart = CartScope.of(context);
+    final qty = cart.quantityFor(item.id);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -243,7 +248,9 @@ class FoodDetailsScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     const Divider(height: 1, color: AppColors.border),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -274,7 +281,6 @@ class FoodDetailsScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -383,6 +389,157 @@ class FoodDetailsScreen extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow,
+              blurRadius: 12,
+              offset: Offset(0, -3),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'ITEM PRICE',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                    Text(
+                      item.price,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.mainText,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 16),
+                if (qty > 0) ...[
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () => cart.decrementQuantity(item.id),
+                          icon: const Icon(
+                            Icons.remove_rounded,
+                            size: 18,
+                            color: AppColors.mainText,
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 38,
+                            minHeight: 42,
+                          ),
+                        ),
+                        Text(
+                          '$qty',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.mainText,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => cart.incrementQuantity(item.id),
+                          icon: const Icon(
+                            Icons.add_rounded,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 38,
+                            minHeight: 42,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onOpenCart?.call();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: const Text('View Cart'),
+                    ),
+                  ),
+                ] else
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        cart.addItem(item);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text('${item.name} added to cart'),
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: AppColors.mainText,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                      },
+                      icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                      label: const Text('Add to Cart'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

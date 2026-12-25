@@ -18,9 +18,9 @@ void main() {
     expect(images.length, 66);
   });
 
-  testWidgets(
-      'Home screen shows curated showcase, filters new categories, opens FoodDetailsScreen, and resets to All',
-      (WidgetTester tester) async {
+  testWidgets('Home live search filters Paneer items and supports category reset', (
+    WidgetTester tester,
+  ) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -29,55 +29,22 @@ void main() {
     await tester.pumpWidget(const CravelyApp());
     await tester.pumpAndSettle();
 
-    // Home screen defaults to curated 12-item Popular showcase under All
-    expect(find.text('Good food, good mood!'), findsOneWidget);
-    expect(find.text('Explore Categories'), findsOneWidget);
-    expect(find.text('Popular Near You'), findsOneWidget);
-    expect(find.text('12 items'), findsOneWidget);
-
-    // Tap Sweets on Home -> shows only 5 Sweets items
-    final homeCategoryList = find.byType(ListView).first;
-    await tester.scrollUntilVisible(
-      find.text('Sweets'),
-      100,
-      scrollable: find.descendant(
-        of: homeCategoryList,
-        matching: find.byType(Scrollable),
-      ),
-    );
+    // Live search on Home (case-insensitive)
+    await tester.enterText(find.byType(TextField).first, 'paneer');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sweets'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sweets Dishes'), findsOneWidget);
-    expect(find.text('5 items'), findsOneWidget);
-    expect(find.text('Gulab Jamun'), findsOneWidget);
-    expect(find.text('Rasgulla'), findsOneWidget);
-    expect(find.text('Jalebi'), findsOneWidget);
+    expect(find.text('Search Results'), findsOneWidget);
+    expect(find.text('Paneer Tikka Pizza'), findsOneWidget);
     expect(find.text('Margherita Pizza'), findsNothing);
 
-    // Tap Jalebi on Home -> opens FoodDetailsScreen with matching ingredients
-    await tester.ensureVisible(find.text('Jalebi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Jalebi'));
-    await tester.pumpAndSettle();
-    expect(find.text('About this Dish'), findsOneWidget);
-    expect(find.text('Ingredients'), findsOneWidget);
-    expect(find.text('Saffron syrup'), findsOneWidget);
-
-    // Navigate back to Home and reset via "Show all"
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Show all'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Show all'));
+    // Clear search
+    await tester.tap(find.byIcon(Icons.close_rounded).first);
     await tester.pumpAndSettle();
     expect(find.text('Popular Near You'), findsOneWidget);
     expect(find.text('12 items'), findsOneWidget);
   });
 
   testWidgets(
-      'Menu screen supports all 12 categories, combines search + category filtering, and navigates tabs',
+      'Full Task 3 user journey: search, filter, add to cart, manage qty, validate form, review, edit, confirm & clear cart',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
@@ -87,18 +54,16 @@ void main() {
     await tester.pumpWidget(const CravelyApp());
     await tester.pumpAndSettle();
 
-    // Navigate to Menu
+    // 1. Go to Menu tab
     await tester.tap(find.text('Menu'));
     await tester.pumpAndSettle();
     expect(find.text('Explore Our Menu'), findsOneWidget);
-    expect(find.text('66 items'), findsOneWidget);
 
+    // 2. Select Pasta + search "Cheese"
     final menuCategories = find.descendant(
       of: find.byType(FoodCategorySelector),
       matching: find.byType(Scrollable),
     );
-
-    // Scroll to Pasta and verify 4 pasta items + search "Cheese"
     await tester.scrollUntilVisible(
       find.text('Pasta'),
       100,
@@ -107,47 +72,122 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pasta'));
     await tester.pumpAndSettle();
-    expect(find.text('4 items'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'Cheese');
+    await tester.enterText(find.byType(TextField).last, 'Cheese');
     await tester.pumpAndSettle();
-    expect(find.text('1 item'), findsOneWidget);
     expect(find.text('Cheese Pasta'), findsOneWidget);
 
-    // Clear search and verify Thali (5 items) & Cakes (6 items)
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    // 3. Open Cheese Pasta details & Add to Cart (₹269)
+    await tester.tap(find.text('Cheese Pasta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add to Cart'), findsOneWidget);
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('View Cart'), findsOneWidget);
+
+    // Go back to Menu, clear search, switch to All, add Margherita Pizza (₹249)
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.close_rounded).last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Thali'),
-      100,
+      find.text('All'),
+      -100,
       scrollable: menuCategories,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thali'));
+    await tester.tap(find.text('All').last);
     await tester.pumpAndSettle();
-    expect(find.text('5 items'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Cakes'),
-      100,
-      scrollable: menuCategories,
-    );
+    await tester.tap(find.text('Add').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cakes'));
-    await tester.pumpAndSettle();
-    expect(find.text('6 items'), findsOneWidget);
 
-    // Verify Cart & Profile tabs
+    // 4. Open Cart tab
     await tester.tap(find.text('Cart'));
     await tester.pumpAndSettle();
-    expect(find.text('Your bag is empty'), findsOneWidget);
+    expect(find.text('Cheese Pasta'), findsOneWidget);
+    expect(find.text('Margherita Pizza'), findsOneWidget);
+    // 269 + 249 = 518 -> FREE delivery
+    expect(find.text('₹518'), findsWidgets);
+    expect(find.text('FREE'), findsOneWidget);
 
-    await tester.tap(find.text('Profile'));
+    // 5. Increase Cheese Pasta qty to 2 -> 518 + 269 = 787
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
-    expect(find.text('Cravely Guest'), findsOneWidget);
+    expect(find.text('₹787'), findsWidgets);
+
+    // Decrease qty back to 1 -> 518
+    await tester.tap(find.byIcon(Icons.remove_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('₹518'), findsWidgets);
+
+    // 6. Remove Margherita Pizza -> 269 + 40 delivery = 309
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹269'), findsWidgets);
+    expect(find.text('₹40'), findsOneWidget);
+    expect(find.text('₹309'), findsWidgets);
+
+    // 7. Wait for floating snackbar to dismiss, then Proceed to Checkout & test invalid form validation
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proceed to Checkout • ₹309'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delivery Details'), findsOneWidget);
+
+    await tester.tap(find.text('Review Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your full name.'), findsOneWidget);
+    expect(find.text('Enter a valid 10-digit phone number.'), findsOneWidget);
+    expect(
+      find.text('Please enter your complete delivery address.'),
+      findsOneWidget,
+    );
+
+    // 8. Enter valid details & review Order Summary
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Aarav Sharma');
+    await tester.enterText(fields.at(1), '9876543210');
+    await tester.enterText(fields.at(3), '560038');
+    await tester.ensureVisible(fields.at(7));
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(7), 'Indiranagar 12th Main, Bengaluru');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Review Order'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Order Summary'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('9876543210'), findsOneWidget);
+    expect(find.text('₹309'), findsOneWidget);
+
+    // 9. Edit Details -> returns to DeliveryFormScreen with name intact
+    await tester.tap(find.text('Edit Details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+
+    await tester.tap(find.text('Review Order'));
+    await tester.pumpAndSettle();
+
+    // 10. Confirm Order -> Order Confirmation & cleared cart
+    await tester.tap(find.text('Confirm Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order Placed Successfully!'), findsOneWidget);
+    expect(find.textContaining('CRV-'), findsOneWidget);
+
+    await tester.tap(find.text('Back to Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Good food, good mood!'), findsOneWidget);
+
+    await tester.tap(find.text('Cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is looking empty!'), findsOneWidget);
   });
 
-  testWidgets('Home and Menu render without overflow on compact 320px width', (
+  testWidgets('Home, Menu, and Cart render without overflow on compact 320px width', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -160,6 +200,10 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Menu'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Cart'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

@@ -3,14 +3,20 @@ import 'package:cravely/core/constants/app_colors.dart';
 import 'package:cravely/data/food_data.dart';
 import 'package:cravely/models/food_item.dart';
 import 'package:cravely/screens/food_details_screen.dart';
+import 'package:cravely/state/cart_controller.dart';
 import 'package:cravely/widgets/food_category_selector.dart';
 import 'package:cravely/widgets/food_item_card.dart';
 import 'package:cravely/widgets/menu_search_bar.dart';
 
 /// Complete Food Menu screen with live search, selectable categories,
-/// responsive GridView.builder, empty state, and navigation to FoodDetailsScreen.
+/// responsive GridView.builder, Add-to-Cart, empty state, and FoodDetailsScreen.
 class MenuScreen extends StatefulWidget {
-  const MenuScreen({super.key});
+  const MenuScreen({
+    super.key,
+    this.onOpenCart,
+  });
+
+  final VoidCallback? onOpenCart;
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -51,9 +57,36 @@ class _MenuScreenState extends State<MenuScreen> {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => FoodDetailsScreen(item: item),
+        builder: (context) => FoodDetailsScreen(
+          item: item,
+          onOpenCart: widget.onOpenCart,
+        ),
       ),
     );
+  }
+
+  void _addToCart(FoodItem item) {
+    CartScope.read(context).addItem(item);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${item.name} added to cart'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.mainText,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          duration: const Duration(seconds: 2),
+          action: widget.onOpenCart == null
+              ? null
+              : SnackBarAction(
+                  label: 'View Cart',
+                  textColor: AppColors.primary,
+                  onPressed: widget.onOpenCart!,
+                ),
+        ),
+      );
   }
 
   @override
@@ -62,6 +95,7 @@ class _MenuScreenState extends State<MenuScreen> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final horizontalPadding = screenWidth >= 600 ? 24.0 : 16.0;
     final items = _filteredItems;
+    final cart = CartScope.of(context);
 
     return SafeArea(
       bottom: false,
@@ -275,7 +309,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   final tileWidth =
                       (width - spacing * (crossAxisCount - 1)) / crossAxisCount;
                   final imageHeight = tileWidth * 0.75; // 4:3 image
-                  final cardHeight = imageHeight + 136;
+                  final cardHeight = imageHeight + 144;
 
                   return SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -289,6 +323,8 @@ class _MenuScreenState extends State<MenuScreen> {
                         final item = items[index];
                         return FoodItemCard(
                           item: item,
+                          quantityInCart: cart.quantityFor(item.id),
+                          onAddToCart: () => _addToCart(item),
                           onTap: () => _openDetails(item),
                         );
                       },

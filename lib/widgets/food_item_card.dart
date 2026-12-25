@@ -9,10 +9,14 @@ class FoodItemCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    required this.onAddToCart,
+    this.quantityInCart = 0,
   });
 
   final FoodItem item;
   final VoidCallback onTap;
+  final VoidCallback onAddToCart;
+  final int quantityInCart;
 
   @override
   Widget build(BuildContext context) {
@@ -179,26 +183,54 @@ class FoodItemCard extends StatelessWidget {
                       const Spacer(),
                       Row(
                         children: [
-                          Text(
-                            item.price,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.mainText,
+                          Expanded(
+                            child: Text(
+                              item.price,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.mainText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const Spacer(),
-                          Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 14,
-                              color: AppColors.primary,
+                          const SizedBox(width: 4),
+                          Material(
+                            color: quantityInCart > 0
+                                ? AppColors.accent
+                                : AppColors.primary,
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              onTap: onAddToCart,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 5,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.add_rounded,
+                                      size: 13,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      quantityInCart > 0
+                                          ? 'Add ($quantityInCart)'
+                                          : 'Add',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ],

@@ -7,10 +7,12 @@ class CustomBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.cartCount = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final int cartCount;
 
   static const List<_NavDestination> _destinations = [
     _NavDestination(
@@ -81,12 +83,50 @@ class CustomBottomNav extends StatelessWidget {
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            isSelected ? item.activeIcon : item.icon,
-                            size: 23,
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.secondaryText,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(
+                                isSelected ? item.activeIcon : item.icon,
+                                size: 23,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.secondaryText,
+                              ),
+                              if (index == 2 && cartCount > 0)
+                                Positioned(
+                                  top: -5,
+                                  right: -9,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: AppColors.surface,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 18,
+                                      minHeight: 16,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      cartCount > 99 ? '99+' : '$cartCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 3),

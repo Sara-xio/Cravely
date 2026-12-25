@@ -10,12 +10,16 @@ class FoodCard extends StatelessWidget {
     required this.food,
     required this.isFavourite,
     required this.onFavouriteToggle,
+    required this.onAddToCart,
+    this.quantityInCart = 0,
     this.onTap,
   });
 
   final FoodItem food;
   final bool isFavourite;
   final VoidCallback onFavouriteToggle;
+  final VoidCallback onAddToCart;
+  final int quantityInCart;
   final VoidCallback? onTap;
 
   @override
@@ -211,37 +215,54 @@ class FoodCard extends StatelessWidget {
                       const Spacer(),
                       Row(
                         children: [
-                          Text(
-                            food.price,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.mainText,
+                          Expanded(
+                            child: Text(
+                              food.price,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.mainText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                const Icon(
-                                  Icons.schedule_rounded,
-                                  size: 12,
-                                  color: AppColors.secondaryText,
+                          const SizedBox(width: 4),
+                          Material(
+                            color: quantityInCart > 0
+                                ? AppColors.accent
+                                : AppColors.primary,
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              onTap: onAddToCart,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 5,
                                 ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    food.prepTime,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.add_rounded,
+                                      size: 13,
+                                      color: Colors.white,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      quantityInCart > 0
+                                          ? 'Add ($quantityInCart)'
+                                          : 'Add',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
