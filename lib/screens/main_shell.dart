@@ -39,7 +39,9 @@ class _MainShellState extends State<MainShell> {
             onExploreMenu: () => _selectTab(1),
             onBackToHome: () => _selectTab(0),
           ),
-          const ProfileScreen(),
+          ProfileScreen(
+            onExploreMenu: () => _selectTab(1),
+          ),
         ],
       ),
       bottomNavigationBar: CustomBottomNav(

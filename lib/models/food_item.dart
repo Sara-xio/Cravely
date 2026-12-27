@@ -30,4 +30,38 @@ class FoodItem {
   /// Numeric INR price parsed from [price] (e.g. '₹249' -> 249).
   int get priceValue =>
       int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'description': description,
+        'price': price,
+        'rating': rating,
+        'prepTime': prepTime,
+        'category': category,
+        'imageAsset': imageAsset,
+        'isVeg': isVeg,
+        'ingredients': ingredients,
+      };
+
+  factory FoodItem.fromJson(Map<String, dynamic> json) {
+    return FoodItem(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      price: json['price'] as String? ?? '₹0',
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
+      prepTime: json['prepTime'] as String? ?? '15–20 min',
+      category: json['category'] as String? ?? '',
+      imageAsset: json['imageAsset'] as String? ?? '',
+      isVeg: json['isVeg'] as bool? ?? false,
+      ingredients: (json['ingredients'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+    );
+  }
 }
+
+/// Type alias matching Level 4's structured `Food` model naming.
+typedef Food = FoodItem;

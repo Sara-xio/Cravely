@@ -1,9 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cravely/core/constants/app_colors.dart';
+import 'package:cravely/screens/order_history_screen.dart';
+import 'package:cravely/state/cart_controller.dart';
 
-/// Introductory Profile screen showcasing account overview and quick links.
+/// Profile screen showcasing account overview, Order History link, and quick links.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    required this.onExploreMenu,
+  });
+
+  final VoidCallback onExploreMenu;
 
   static const List<_ProfileTileData> _items = [
     _ProfileTileData(
@@ -38,6 +45,7 @@ class ProfileScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final horizontalPadding = screenWidth >= 600 ? 24.0 : 16.0;
+    final ordersCount = CartScope.of(context).orders.length;
 
     return SafeArea(
       bottom: false,
@@ -147,12 +155,29 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         title: Text(item.title, style: textTheme.titleSmall),
-                        subtitle: Text(item.subtitle, style: textTheme.bodySmall),
+                        subtitle: Text(
+                          item.title == 'Past Orders'
+                              ? (ordersCount == 0
+                                  ? 'No orders placed yet'
+                                  : '$ordersCount ${ordersCount == 1 ? 'order' : 'orders'} saved')
+                              : item.subtitle,
+                          style: textTheme.bodySmall,
+                        ),
                         trailing: const Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.secondaryText,
                         ),
-                        onTap: () {},
+                        onTap: () {
+                          if (item.title == 'Past Orders') {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (context) => OrderHistoryScreen(
+                                  onExploreMenu: onExploreMenu,
+                                ),
+                              ),
+                            );
+                          }
+                        },
                       ),
                       if (index != _items.length - 1)
                         const Divider(

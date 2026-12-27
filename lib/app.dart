@@ -3,20 +3,37 @@ import 'package:cravely/core/theme/app_theme.dart';
 import 'package:cravely/screens/main_shell.dart';
 import 'package:cravely/state/cart_controller.dart';
 
-/// Top-level application widget for Cravely, providing shared [CartController].
+/// Top-level application widget for Cravely, providing shared [CartController]
+/// and initializing persisted local cart & order history on startup.
 class CravelyApp extends StatefulWidget {
-  const CravelyApp({super.key});
+  const CravelyApp({
+    super.key,
+    this.cartController,
+  });
+
+  final CartController? cartController;
 
   @override
   State<CravelyApp> createState() => _CravelyAppState();
 }
 
 class _CravelyAppState extends State<CravelyApp> {
-  final CartController _cartController = CartController();
+  late final CartController _cartController;
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = widget.cartController == null;
+    _cartController = widget.cartController ?? CartController();
+    _cartController.initialize();
+  }
 
   @override
   void dispose() {
-    _cartController.dispose();
+    if (_ownsController) {
+      _cartController.dispose();
+    }
     super.dispose();
   }
 

@@ -2,37 +2,43 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cravely/models/cart_item.dart';
 import 'package:cravely/models/delivery_details.dart';
 import 'package:cravely/models/food_item.dart';
+import 'package:cravely/models/order.dart';
+import 'package:cravely/services/order_service.dart';
+import 'package:cravely/services/storage_service.dart';
 
-/// Snapshot of a locally confirmed order for display on the confirmation screen.
-class PlacedOrderSummary {
-  const PlacedOrderSummary({
-    required this.orderReference,
-    required this.customerName,
-    required this.phoneNumber,
-    required this.deliveryAddress,
-    required this.itemCount,
-    required this.grandTotal,
-  });
-
-  final String orderReference;
-  final String customerName;
-  final String phoneNumber;
-  final String deliveryAddress;
-  final int itemCount;
-  final int grandTotal;
-}
-
-/// Lightweight ChangeNotifier managing Cravely's cart, checkout details,
-/// and dynamic subtotal / delivery fee / grand total calculations.
+/// Centralized cart & checkout controller managing cart items, dynamic totals,
+/// delivery details, local cart persistence, and order placement via [OrderService].
 class CartController extends ChangeNotifier {
+  CartController({
+    StorageService? storageService,
+    OrderService? orderService,
+  })  : _storage = storageService ?? StorageService(),
+        _orderService =
+            orderService ?? OrderService(storageService: storageService) {
+    _orderService.addListener(notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _orderService.removeListener(notifyListeners);
+    _orderService.dispose();
+    super.dispose();
+  }
+
   static const int standardDeliveryFee = 40;
   static const int freeDeliveryThreshold = 499;
 
+  final StorageService _storage;
+  final OrderService _orderService;
   final List<CartItem> _items = [];
   DeliveryDetails? _deliveryDetails;
+  bool _isPlacingOrder = false;
 
   List<CartItem> get items => List.unmodifiable(_items);
   DeliveryDetails? get deliveryDetails => _deliveryDetails;
+  OrderService get orderService => _orderService;
+  List<Order> get orders => _orderService.orders;
+  bool get isPlacingOrder => _isPlacingOrder;
 
   bool get isEmpty => _items.isEmpty;
 
@@ -48,6 +54,17 @@ class CartController extends ChangeNotifier {
   }
 
   int get grandTotal => subtotal + deliveryFee;
+
+  Future<void> initialize() async {
+    final savedCart = await _storage.loadCart();
+    if (savedCart.isNotEmpty) {
+      _items
+        ..clear()
+        ..addAll(savedCart);
+    }
+    await _orderService.loadSavedOrders();
+    notifyListeners();
+  }
 
   int quantityFor(String foodId) {
     for (final item in _items) {
@@ -65,6 +82,7 @@ class CartController extends ChangeNotifier {
     } else {
       _items.add(CartItem(food: food, quantity: 1));
     }
+    _storage.saveCart(_items);
     notifyListeners();
   }
 
@@ -74,6 +92,7 @@ class CartController extends ChangeNotifier {
       _items[index] = _items[index].copyWith(
         quantity: _items[index].quantity + 1,
       );
+      _storage.saveCart(_items);
       notifyListeners();
     }
   }
@@ -88,11 +107,20 @@ class CartController extends ChangeNotifier {
     } else {
       _items[index] = _items[index].copyWith(quantity: currentQty - 1);
     }
+    _storage.saveCart(_items);
     notifyListeners();
   }
 
   void removeItem(String foodId) {
     _items.removeWhere((item) => item.foodId == foodId);
+    _storage.saveCart(_items);
+    notifyListeners();
+  }
+
+  void clearCart() {
+    if (_items.isEmpty) return;
+    _items.clear();
+    _storage.saveCart(_items);
     notifyListeners();
   }
 
@@ -101,22 +129,37 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Creates a local order confirmation summary and clears the cart.
-  PlacedOrderSummary submitLocalOrder() {
-    final details = _deliveryDetails;
-    final refSuffix =
-        (DateTime.now().millisecondsSinceEpoch % 90000 + 10000).toString();
-    final summary = PlacedOrderSummary(
-      orderReference: 'CRV-$refSuffix',
-      customerName: details?.fullName ?? 'Guest',
-      phoneNumber: details?.phoneNumber ?? '',
-      deliveryAddress: details?.formattedAddress ?? '',
-      itemCount: totalItemCount,
-      grandTotal: grandTotal,
-    );
-    _items.clear();
-    notifyListeners();
-    return summary;
+  /// Validates the cart, creates & persists a new [Order], clears the cart,
+  /// and guards against duplicate submissions from rapid taps.
+  Future<Order?> submitLocalOrder() async {
+    if (_isPlacingOrder || _items.isEmpty) return null;
+
+    _isPlacingOrder = true;
+    try {
+      final details = _deliveryDetails ??
+          const DeliveryDetails(
+            fullName: 'Guest',
+            phoneNumber: '',
+            address: '',
+          );
+
+      final order = await _orderService.createOrder(
+        cartItems: _items,
+        deliveryDetails: details,
+        subtotal: subtotal,
+        deliveryCharge: deliveryFee,
+        grandTotal: grandTotal,
+      );
+
+      if (order != null) {
+        _items.clear();
+        await _storage.saveCart(_items);
+        notifyListeners();
+      }
+      return order;
+    } finally {
+      _isPlacingOrder = false;
+    }
   }
 }
 

@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cravely/core/constants/app_colors.dart';
-import 'package:cravely/state/cart_controller.dart';
+import 'package:cravely/models/order.dart';
+import 'package:cravely/screens/order_history_screen.dart';
+import 'package:cravely/widgets/order_card.dart';
 
-/// Local order confirmation screen displaying order reference and summary.
+/// Displays complete details for a locally placed [Order] after confirmation,
+/// with actions to View My Orders or Continue Shopping.
 class OrderConfirmationScreen extends StatelessWidget {
   const OrderConfirmationScreen({
     super.key,
-    required this.summary,
-    required this.onBackToHome,
+    required this.order,
+    required this.onContinueShopping,
+    required this.onExploreMenu,
   });
 
-  final PlacedOrderSummary summary;
-  final VoidCallback onBackToHome;
+  final Order order;
+  final VoidCallback onContinueShopping;
+  final VoidCallback onExploreMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -26,16 +31,15 @@ class OrderConfirmationScreen extends StatelessWidget {
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
-            32,
-            horizontalPadding,
             24,
+            horizontalPadding,
+            28,
           ),
           child: Column(
             children: [
-              const SizedBox(height: 16),
               Container(
-                width: 92,
-                height: 92,
+                width: 88,
+                height: 88,
                 decoration: BoxDecoration(
                   color: AppColors.accentSoft,
                   shape: BoxShape.circle,
@@ -47,26 +51,27 @@ class OrderConfirmationScreen extends StatelessWidget {
                 child: const Icon(
                   Icons.check_circle_rounded,
                   color: AppColors.accent,
-                  size: 52,
+                  size: 50,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Text(
                 'Order Placed Successfully!',
                 style: textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                'Thank you, ${summary.customerName}! Your order summary has been saved locally.',
+                'Thank you, ${order.customerName}! Your order has been saved locally.',
                 style: textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
+              // Order Header Card
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
@@ -86,7 +91,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'Order Reference',
+                            'Order ID',
                             style: textTheme.bodyMedium,
                           ),
                         ),
@@ -101,7 +106,7 @@ class OrderConfirmationScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            summary.orderReference,
+                            order.orderId,
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -111,41 +116,116 @@ class OrderConfirmationScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    const Divider(height: 1, color: AppColors.border),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     _DetailRow(
-                      label: 'Items Ordered',
-                      value:
-                          '${summary.itemCount} ${summary.itemCount == 1 ? 'item' : 'items'}',
+                      label: 'Status',
+                      value: order.orderStatus.label,
+                      valueColor: AppColors.accent,
                     ),
                     const SizedBox(height: 8),
                     _DetailRow(
-                      label: 'Total Amount',
-                      value: '₹${summary.grandTotal}',
+                      label: 'Date & Time',
+                      value: OrderCard.formatDate(order.orderDate),
                     ),
                     const SizedBox(height: 8),
                     _DetailRow(
-                      label: 'Phone',
-                      value: summary.phoneNumber,
+                      label: 'Customer',
+                      value: order.customerName,
                     ),
                     const SizedBox(height: 8),
                     _DetailRow(
                       label: 'Delivery Address',
-                      value: summary.deliveryAddress,
+                      value: order.deliveryAddress,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
 
+              // Ordered Items & Totals Card
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Ordered Items', style: textTheme.titleMedium),
+                    const SizedBox(height: 12),
+                    for (var i = 0; i < order.items.length; i++) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${order.items[i].quantity} × ${order.items[i].foodName}',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.mainText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '₹${order.items[i].totalPrice}',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.mainText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (i != order.items.length - 1)
+                        const SizedBox(height: 8),
+                    ],
+                    const SizedBox(height: 12),
+                    const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: 12),
+                    _DetailRow(
+                      label: 'Subtotal',
+                      value: '₹${order.subtotal}',
+                    ),
+                    const SizedBox(height: 6),
+                    _DetailRow(
+                      label: 'Delivery Charges',
+                      value: order.deliveryCharge == 0
+                          ? 'FREE'
+                          : '₹${order.deliveryCharge}',
+                      valueColor: order.deliveryCharge == 0
+                          ? AppColors.accent
+                          : AppColors.mainText,
+                    ),
+                    const SizedBox(height: 10),
+                    _DetailRow(
+                      label: 'Grand Total',
+                      value: '₹${order.grandTotal}',
+                      isBold: true,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Primary + Secondary Actions
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   onPressed: () {
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                    onBackToHome();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (context) => OrderHistoryScreen(
+                          onExploreMenu: onExploreMenu,
+                        ),
+                      ),
+                    );
                   },
+                  icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                  label: const Text('View My Orders'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -159,7 +239,30 @@ class OrderConfirmationScreen extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  child: const Text('Back to Home'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    onContinueShopping();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.mainText,
+                    side: const BorderSide(color: AppColors.border),
+                    backgroundColor: AppColors.surface,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: const Text('Continue Shopping'),
                 ),
               ),
             ],
@@ -174,10 +277,14 @@ class _DetailRow extends StatelessWidget {
   const _DetailRow({
     required this.label,
     required this.value,
+    this.valueColor,
+    this.isBold = false,
   });
 
   final String label;
   final String value;
+  final Color? valueColor;
+  final bool isBold;
 
   @override
   Widget build(BuildContext context) {
@@ -185,11 +292,13 @@ class _DetailRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 120,
+          width: 118,
           child: Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontSize: isBold ? 15 : 12.5,
+                  fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
+                  color: isBold ? AppColors.mainText : AppColors.secondaryText,
                 ),
           ),
         ),
@@ -198,8 +307,9 @@ class _DetailRow extends StatelessWidget {
             value,
             textAlign: TextAlign.right,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.mainText,
-                  fontWeight: FontWeight.w600,
+                  fontSize: isBold ? 17 : 13.5,
+                  color: valueColor ?? AppColors.mainText,
+                  fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
                 ),
           ),
         ),

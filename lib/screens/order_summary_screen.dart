@@ -276,18 +276,23 @@ class OrderSummaryScreen extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
-                      onPressed: () {
-                        final summary =
-                            CartScope.read(context).submitLocalOrder();
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute<void>(
-                            builder: (context) => OrderConfirmationScreen(
-                              summary: summary,
-                              onBackToHome: onBackToHome,
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: cart.isPlacingOrder
+                          ? null
+                          : () async {
+                              final navigator = Navigator.of(context);
+                              final order = await CartScope.read(context)
+                                  .submitLocalOrder();
+                              if (order == null) return;
+                              navigator.pushReplacement(
+                                MaterialPageRoute<void>(
+                                  builder: (context) => OrderConfirmationScreen(
+                                    order: order,
+                                    onContinueShopping: onBackToHome,
+                                    onExploreMenu: onBackToHome,
+                                  ),
+                                ),
+                              );
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
