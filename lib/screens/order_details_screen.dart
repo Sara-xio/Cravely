@@ -14,6 +14,82 @@ class OrderDetailsScreen extends StatelessWidget {
 
   final String orderId;
 
+  Future<void> _confirmCancel(BuildContext context, CartController cart) async {
+    final shouldCancel = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Cancel order?'),
+        content: Text(
+          'Mark order $orderId as cancelled in your local order history?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(
+              'Keep Order',
+              style: TextStyle(color: AppColors.secondaryText),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC0392B),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('Cancel Order'),
+          ),
+        ],
+      ),
+    );
+    if (shouldCancel == true) {
+      await cart.orderService.cancelOrder(orderId);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Order $orderId marked as cancelled'),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.mainText,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+      }
+    }
+  }
+
+  Color _statusBg(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.delivered:
+      case OrderStatus.confirmed:
+        return AppColors.accentSoft;
+      case OrderStatus.cancelled:
+        return const Color(0xFFFDECEA);
+      default:
+        return AppColors.primarySoft;
+    }
+  }
+
+  Color _statusFg(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.delivered:
+      case OrderStatus.confirmed:
+        return AppColors.accent;
+      case OrderStatus.cancelled:
+        return const Color(0xFFC0392B);
+      default:
+        return AppColors.primary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -99,12 +175,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: order.orderStatus ==
-                                              OrderStatus.delivered ||
-                                          order.orderStatus ==
-                                              OrderStatus.confirmed
-                                      ? AppColors.accentSoft
-                                      : AppColors.primarySoft,
+                                  color: _statusBg(order.orderStatus),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -112,18 +183,31 @@ class OrderDetailsScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
-                                    color: order.orderStatus ==
-                                                OrderStatus.delivered ||
-                                            order.orderStatus ==
-                                                OrderStatus.confirmed
-                                        ? AppColors.accent
-                                        : AppColors.primary,
+                                    color: _statusFg(order.orderStatus),
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Order ID',
+                                  style: textTheme.bodySmall,
+                                ),
+                              ),
+                              Text(
+                                order.orderId,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.mainText,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
                           Text(
                             OrderCard.formatDate(order.orderDate),
                             style: textTheme.bodySmall,
@@ -131,25 +215,50 @@ class OrderDetailsScreen extends StatelessWidget {
                           if (order.orderStatus != OrderStatus.delivered &&
                               order.orderStatus != OrderStatus.cancelled) ...[
                             const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: () => cart.orderService
-                                    .advanceOrderStatus(order.orderId),
-                                icon: const Icon(
-                                  Icons.update_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Simulate Next Status'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primary,
-                                  side: const BorderSide(
-                                    color: AppColors.primary,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => cart.orderService
+                                        .advanceOrderStatus(order.orderId),
+                                    icon: const Icon(
+                                      Icons.update_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Simulate Next Status'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.primary,
+                                      side: const BorderSide(
+                                        color: AppColors.primary,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
                                 ),
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  onPressed: () =>
+                                      _confirmCancel(context, cart),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFC0392B),
+                                    side: const BorderSide(
+                                      color: Color(0xFFC0392B),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  child: const Text('Cancel'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Status updates are simulated locally on this device.',
+                              style: textTheme.bodySmall?.copyWith(
+                                fontSize: 11.5,
                               ),
                             ),
                           ],
@@ -188,6 +297,15 @@ class OrderDetailsScreen extends StatelessWidget {
                               color: AppColors.mainText,
                             ),
                           ),
+                          if (order.deliveryInstructions.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Instructions: ${order.deliveryInstructions.trim()}',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

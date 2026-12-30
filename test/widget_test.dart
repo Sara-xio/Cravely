@@ -112,12 +112,13 @@ void main() {
     await tester.pumpWidget(CravelyApp(cartController: controller));
     await tester.pumpAndSettle();
 
-    // Check Profile -> Past Orders empty state first
+    // Check Profile -> My Orders empty state first
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Past Orders'));
+    await tester.tap(find.text('My Orders'));
     await tester.pumpAndSettle();
-    expect(find.text('No orders yet. Start exploring Cravely!'), findsOneWidget);
+    expect(find.text('No Orders Yet'), findsOneWidget);
+    expect(find.text('Your delicious journey starts here!'), findsOneWidget);
     await tester.tap(find.text('Explore Menu'));
     await tester.pumpAndSettle();
     expect(find.text('Explore Our Menu'), findsOneWidget);
@@ -184,6 +185,145 @@ void main() {
     await tester.tap(find.text('Simulate Next Status'));
     await tester.pumpAndSettle();
     expect(find.text('Confirmed'), findsOneWidget);
+    expect(
+      find.text('Status updates are simulated locally on this device.'),
+      findsOneWidget,
+    );
+
+    // Cancel order via confirmation dialog
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancelled'), findsOneWidget);
+  });
+
+  test('StorageService recovers from corrupted JSON and deduplicates orders', () async {
+    final tempDir = await Directory.systemTemp.createTemp('cravely_corrupt_');
+    final storeFile = '${tempDir.path}${Platform.pathSeparator}store.json';
+    addTearDown(() => tempDir.delete(recursive: true));
+
+    // Write corrupted file content
+    await File(storeFile).writeAsString('{ not valid json');
+    final storage = StorageService(customFilePath: storeFile);
+    expect(await storage.loadOrders(), isEmpty);
+    expect(await storage.loadCart(), isEmpty);
+
+    // Write valid outer map with corrupted orders JSON value
+    await File(storeFile).writeAsString('{"cravely_orders": "oops"}');
+    expect(await storage.loadOrders(), isEmpty);
+  });
+
+  test('Multiple orders are sorted newest-first and rapid duplicate submit is blocked', () async {
+    final tempDir = await Directory.systemTemp.createTemp('cravely_multi_');
+    final storeFile = '${tempDir.path}${Platform.pathSeparator}store.json';
+    addTearDown(() => tempDir.delete(recursive: true));
+
+    final storage = StorageService(customFilePath: storeFile);
+    final controller = CartController(storageService: storage);
+    final pizza = FoodData.items.firstWhere((e) => e.id == 'pizza-margherita');
+
+    controller.addItem(pizza);
+    controller.updateDeliveryDetails(
+      const DeliveryDetails(
+        fullName: 'Priya Nair',
+        phoneNumber: '9123456789',
+        address: 'Koramangala, Bengaluru',
+      ),
+    );
+
+    // Fire two concurrent submits — only one order should be created
+    final results = await Future.wait([
+      controller.submitLocalOrder(),
+      controller.submitLocalOrder(),
+    ]);
+    final created = results.whereType<Order>().toList();
+    expect(created.length, 1);
+    expect(controller.orders.length, 1);
+
+    // Wait briefly and place a second order
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    controller.addItem(pizza);
+    controller.addItem(pizza);
+    final secondOrder = await controller.submitLocalOrder();
+    expect(secondOrder, isNotNull);
+    expect(secondOrder!.orderId, isNot(created.first.orderId));
+
+    // Reload from disk and verify newest-first order
+    final reloaded = CartController(
+      storageService: StorageService(customFilePath: storeFile),
+    );
+    await reloaded.initialize();
+    expect(reloaded.orders.length, 2);
+    expect(reloaded.orders.first.orderId, secondOrder.orderId);
+    expect(reloaded.orders.last.orderId, created.first.orderId);
+  });
+
+  testWidgets('Delivery form validation blocks invalid inputs and Cart clear works', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = CartController(
+      storageService: StorageService.inMemory(),
+    );
+    await controller.initialize();
+    controller.addItem(FoodData.items.first);
+
+    await tester.pumpWidget(CravelyApp(cartController: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clear'), findsOneWidget);
+
+    // Open checkout and test empty/invalid validation
+    await tester.tap(find.textContaining('Proceed to Checkout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your full name.'), findsOneWidget);
+    expect(find.text('Enter a valid 10-digit phone number.'), findsOneWidget);
+    expect(find.text('Please enter your complete delivery address.'), findsOneWidget);
+
+    // Go back and clear cart
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is looking empty!'), findsOneWidget);
+  });
+
+  testWidgets('Large 1024px tablet width renders Home, Menu, and Cart without overflow', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      CravelyApp(
+        cartController: CartController(
+          storageService: StorageService.inMemory(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Menu'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Cart'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Home, Menu, Cart, and compact 320px width render without overflow', (

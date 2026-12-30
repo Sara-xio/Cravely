@@ -25,8 +25,8 @@ class ProfileScreen extends StatelessWidget {
     ),
     _ProfileTileData(
       icon: Icons.receipt_long_outlined,
-      title: 'Past Orders',
-      subtitle: 'Order history coming soon',
+      title: 'My Orders',
+      subtitle: 'View placed orders & details',
     ),
     _ProfileTileData(
       icon: Icons.notifications_none_rounded,
@@ -156,7 +156,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         title: Text(item.title, style: textTheme.titleSmall),
                         subtitle: Text(
-                          item.title == 'Past Orders'
+                          item.title == 'My Orders'
                               ? (ordersCount == 0
                                   ? 'No orders placed yet'
                                   : '$ordersCount ${ordersCount == 1 ? 'order' : 'orders'} saved')
@@ -168,7 +168,7 @@ class ProfileScreen extends StatelessWidget {
                           color: AppColors.secondaryText,
                         ),
                         onTap: () {
-                          if (item.title == 'Past Orders') {
+                          if (item.title == 'My Orders') {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (context) => OrderHistoryScreen(
@@ -194,7 +194,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 20),
             Center(
               child: Text(
-                'Cravely v1.0.0 • Task 1 UI Prototype',
+                'Cravely v1.0.0 • Good Food. Great Mood.',
                 style: textTheme.bodySmall,
               ),
             ),

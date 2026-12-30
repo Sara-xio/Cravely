@@ -54,6 +54,76 @@ class CartScreen extends StatelessWidget {
 
     if (shouldRemove == true) {
       cart.removeItem(item.foodId);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${item.foodName} removed from cart'),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.mainText,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      }
+    }
+  }
+
+  Future<void> _confirmClearCart(
+    BuildContext context,
+    CartController cart,
+  ) async {
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Clear cart?'),
+        content: const Text('Remove all items from your cart?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.secondaryText),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldClear == true) {
+      cart.clearCart();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: const Text('Cart cleared'),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.mainText,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      }
     }
   }
 
@@ -103,6 +173,22 @@ class CartScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
+                            TextButton(
+                              onPressed: () => _confirmClearCart(context, cart),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                minimumSize: const Size(0, 32),
+                              ),
+                              child: const Text(
+                                'Clear',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -219,6 +305,7 @@ class CartScreen extends StatelessWidget {
                           MaterialPageRoute<void>(
                             builder: (context) => DeliveryFormScreen(
                               onBackToHome: onBackToHome,
+                              onExploreMenu: onExploreMenu,
                             ),
                           ),
                         );

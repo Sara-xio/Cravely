@@ -10,9 +10,11 @@ class DeliveryFormScreen extends StatefulWidget {
   const DeliveryFormScreen({
     super.key,
     required this.onBackToHome,
+    this.onExploreMenu,
   });
 
   final VoidCallback onBackToHome;
+  final VoidCallback? onExploreMenu;
 
   @override
   State<DeliveryFormScreen> createState() => _DeliveryFormScreenState();
@@ -88,6 +90,7 @@ class _DeliveryFormScreenState extends State<DeliveryFormScreen> {
       MaterialPageRoute<void>(
         builder: (context) => OrderSummaryScreen(
           onBackToHome: widget.onBackToHome,
+          onExploreMenu: widget.onExploreMenu,
         ),
       ),
     );

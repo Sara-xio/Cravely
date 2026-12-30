@@ -21,9 +21,11 @@ class OrderService extends ChangeNotifier {
 
   Future<void> loadSavedOrders() async {
     final loaded = await _storage.loadOrders();
+    final sorted = List<Order>.from(loaded)
+      ..sort((a, b) => b.orderDate.compareTo(a.orderDate));
     _orders
       ..clear()
-      ..addAll(loaded);
+      ..addAll(sorted);
     _isLoaded = true;
     notifyListeners();
   }

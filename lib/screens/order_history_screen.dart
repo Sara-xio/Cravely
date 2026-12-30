@@ -59,7 +59,11 @@ class OrderHistoryScreen extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: orders.isEmpty
+        child: !cart.orderService.isLoaded
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
+            : orders.isEmpty
             ? SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(
@@ -106,13 +110,13 @@ class OrderHistoryScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        'No orders yet. Start exploring Cravely!',
+                        'No Orders Yet',
                         style: textTheme.titleLarge,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Your locally placed orders will appear here with full item and delivery details.',
+                        'Your delicious journey starts here!',
                         style: textTheme.bodyMedium,
                         textAlign: TextAlign.center,
                       ),

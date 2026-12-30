@@ -9,9 +9,11 @@ class OrderSummaryScreen extends StatelessWidget {
   const OrderSummaryScreen({
     super.key,
     required this.onBackToHome,
+    this.onExploreMenu,
   });
 
   final VoidCallback onBackToHome;
+  final VoidCallback? onExploreMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -279,16 +281,50 @@ class OrderSummaryScreen extends StatelessWidget {
                       onPressed: cart.isPlacingOrder
                           ? null
                           : () async {
+                              final currentCart = CartScope.read(context);
+                              final messenger = ScaffoldMessenger.of(context);
+                              if (currentCart.isEmpty) {
+                                messenger
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: const Text(
+                                        'Your cart is empty. Add items before placing an order.',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      backgroundColor: AppColors.mainText,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  );
+                                return;
+                              }
                               final navigator = Navigator.of(context);
-                              final order = await CartScope.read(context)
-                                  .submitLocalOrder();
-                              if (order == null) return;
+                              final order = await currentCart.submitLocalOrder();
+                              if (order == null) {
+                                messenger
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: const Text(
+                                        'Could not place your order. Please try again.',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      backgroundColor: const Color(0xFFC0392B),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  );
+                                return;
+                              }
                               navigator.pushReplacement(
                                 MaterialPageRoute<void>(
                                   builder: (context) => OrderConfirmationScreen(
                                     order: order,
                                     onContinueShopping: onBackToHome,
-                                    onExploreMenu: onBackToHome,
+                                    onExploreMenu: onExploreMenu ?? onBackToHome,
                                   ),
                                 ),
                               );
@@ -306,7 +342,16 @@ class OrderSummaryScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      child: const Text('Confirm Order'),
+                      child: cart.isPlacingOrder
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Confirm Order'),
                     ),
                   ),
                 ],

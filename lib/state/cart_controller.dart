@@ -135,6 +135,7 @@ class CartController extends ChangeNotifier {
     if (_isPlacingOrder || _items.isEmpty) return null;
 
     _isPlacingOrder = true;
+    notifyListeners();
     try {
       final details = _deliveryDetails ??
           const DeliveryDetails(
@@ -154,11 +155,11 @@ class CartController extends ChangeNotifier {
       if (order != null) {
         _items.clear();
         await _storage.saveCart(_items);
-        notifyListeners();
       }
       return order;
     } finally {
       _isPlacingOrder = false;
+      notifyListeners();
     }
   }
 }
